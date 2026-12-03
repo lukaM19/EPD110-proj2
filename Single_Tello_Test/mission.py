@@ -5,11 +5,13 @@ from tello_test_py3 import KeepAlive
 from occupancy import build_occupancy_matrix, world_to_cell, cell_to_world
 from planner import plan_route
 from chessboard import detect_chessboard
+from diagonal import smooth_route, waypoints_to_turn_commands
 import numpy as np
 
 # Assumes the drone starts facing +row and never rotates.
 # Drone starts at drone_start facing +y. +x is to its right.
-AXIS_TO_CMD = {(0, 1): "forward", (0, -1): "back", (-1, 0): "left", (1, 0): "right"}
+# need to face +x and have +y tp the right
+AXIS_TO_CMD = {(1, 0): "forward", (-1, 0): "back", (0, -1): "left", (0, 1): "right"}
 
 def route_to_commands(route, x_min, y_min, cell_cm):
     pts = [cell_to_world(c, x_min, y_min, cell_cm) for c in route]
@@ -62,9 +64,16 @@ def detect_loop():
 X_MIN, X_MAX = -200, 900
 Y_MIN, Y_MAX = -200, 400
 CELL_CM = 50
-OBSTACLES_XY_CM = [(350, y) for y in range(-100, 101, 10)]
-DRONE_START = (200, -100)
-DRONE_FINISH = (500, 0)
+OBSTACLES_XY_CM = [
+(300,0),(300,10),(300,20),(300,30),(300,40),(300,50),(300,60),(300,70),(300,80),(300,90),(300,100),(300,110),(300,120),(300,130),(300,140),(300,150),(300,160),(300,170),(300,180),(300,190),(300,200),(310,-10),(320,-20),(330,-30),(340,-40),(350,-50),(360,-60),(370,-70),(380,-80),(390,-90),(400,-100),(410,-110),(420,-120),(430,-130),(440,-140),(450,-150),(460,-160)
+]
+#[(350, y) for y in range(-100, 101, 10)]
+DRONE_START = (0, 0)
+DRONE_FINISH = (540, 80)
+#DRONE_START = (200, -100)
+#DRONE_FINISH = (500, 0)
+TURN_MODE = True
+CLEARANCE_CM = 20
 
 def main():
     grid, start, end = build_occupancy_matrix(
@@ -72,11 +81,22 @@ def main():
     visual_grid = grid.astype('str')
     visual_grid = np.char.replace(visual_grid, '0', '.')
     visual_grid = np.char.replace(visual_grid, '1', '|')
+
+    route = plan_route(grid, start, end)
+    if route is None:
+        raise RuntimeError("No route found")
+
+    if TURN_MODE:
+        waypoints = smooth_route(grid, route, CLEARANCE_CM / CELL_CM)
+        cmds = waypoints_to_turn_commands(waypoints, X_MIN, Y_MIN, CELL_CM, AXIS_TO_CMD)
+        for cell in waypoints:
+            visual_grid[cell] = "o"
+    else:
+        cmds = route_to_commands(route, X_MIN, Y_MIN, CELL_CM)
+
     visual_grid[start] = "S"
     visual_grid[end] = "X"
-    print("\n".join(" ".join(row) for row in visual_grid[::-1]))
-    route = plan_route(grid, start, end)
-    cmds = route_to_commands(route, X_MIN, Y_MIN, CELL_CM)
+    print("\n".join(" ".join(row) for row in visual_grid))
     print(cmds)
     tello = Tello()
     fly_route(tello, cmds)
