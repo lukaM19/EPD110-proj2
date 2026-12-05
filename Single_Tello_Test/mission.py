@@ -37,7 +37,7 @@ def route_to_commands(route, x_min, y_min, cell_cm):
     return cmds
 
 def fly_route(tello, cmds):
-    for c in ["command", "streamon", "takeoff", *cmds]:
+    for c in ["command", "takeoff", *cmds]:
         tello.send_command(c)
 
 def detect_loop(tello):
