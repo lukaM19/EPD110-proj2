@@ -1,20 +1,10 @@
-
-@echo off
-REM ========================================
-REM Run Tello Python dev container on Windows
-REM ========================================
-
-set "CONTAINER_NAME=tello-container"
-set "IMAGE_NAME=tello-dev"
-set "WORKING_DIRECTORY=C:\Tello-Python-RAMI"
-
-echo Starting container "%CONTAINER_NAME%" from image "%IMAGE_NAME%"
-echo Mounting "%WORKING_DIRECTORY%" to /workspace
-
-docker run -it --rm ^
-    --name %CONTAINER_NAME% ^
-    --network host ^
-    -e DISPLAY=host.docker.internal:0 ^
-    --mount "type=bind,source=%WORKING_DIRECTORY%,target=/workspace" ^
-    -w /workspace ^
-    %IMAGE_NAME%
+@echo on
+docker run -it ^
+            --rm ^
+            --name ros2_dev_container ^
+            -e DISPLAY=host.docker.internal:0 ^
+            -p 8889:8889/udp ^
+            -p 11111:11111/udp ^
+            -v "C:\Users\lukam\Documents\VScode\ROS2_Humble\workspaces\dev_workspace":/ros2_ws ^
+ros2_humble_dev
+pause
