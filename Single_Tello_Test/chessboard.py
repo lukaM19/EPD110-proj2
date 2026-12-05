@@ -37,7 +37,7 @@ def detect_chessboard(frame):
 
 
 def main():
-    video = cv2.VideoCapture("Single_Tello_Test/Tello_video.mp4")
+    video = cv2.VideoCapture("Tello_video.mp4")
     detector = ChessboardDetector()
 
     try:

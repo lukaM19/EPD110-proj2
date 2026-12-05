@@ -61,7 +61,7 @@ def detect_loop(tello):
                 continue
             hit = detect_chessboard(img)
             if hit:
-                print(f"Chessboard at x={hit[0]:.3f}, y={hit[1]:.3f}")
+                print(f"Chessboard at x={hit[0]}, y={hit[1]}")
             cv2.imshow("Tello", img)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
