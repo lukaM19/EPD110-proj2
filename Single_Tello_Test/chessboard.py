@@ -1,59 +1,62 @@
 import cv2
 import numpy as np
 
-## DRAWS ALL CORNERS FOUND ON THE FRAME
 
-def draw_points(corners, image) :
-    for i in range(0,corners.shape[0]) :
-            corner = corners[i,:,:]
-            x = corner.astype(int)[0,0]
-            y = corner.astype(int)[0,1]
-            cv2.circle(image,(x,y),3,(0,255,0),-1)
-    return image
+class ChessboardDetector:
+    def find_corners(self, frame):
+        grey_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        return cv2.goodFeaturesToTrack(grey_frame, 300, 0.1, 2)
 
+    def find_centre(self, corners):
+        if corners is None or len(corners) == 0:
+            return None
 
-## DRAWS THE CENTRE OF CHESSBOARD ON THE FRAME AND PRINTS THE COORDINATES OF THE 
-## CENTRE TO THE TERMINAL
+        mid_x = np.median(corners[:, :, 0])
+        mid_y = np.median(corners[:, :, 1])
+        return int(np.round(mid_x)), int(np.round(mid_y))
 
-def draw_centre(corners, image) :
-    mid_x = np.median(corners[:,:,0])
-    mid_y = np.median(corners[:,:,1])
-    print(int(np.round(mid_x)),int(np.round(mid_y)))
-    cv2.circle(image,(int(np.round(mid_x)),int(np.round(mid_y))),5,(255,0,0),-1)
-    return image     
+    def draw_centre(self, centre, frame):
+        cv2.circle(frame, centre, 5, (255, 0, 0), -1)
+        return frame
 
+    def detect(self, frame):
+        corners = self.find_corners(frame)
+        centre = self.find_centre(corners)
+        if centre is None:
+            return None
 
-## RETURNS (x, y) OF THE CHESSBOARD CENTRE AS FRACTIONS OF FRAME WIDTH/HEIGHT (0..1),
-## OR None IF NO CHESSBOARD IS IN THE FRAME.
-## pattern_size = NUMBER OF INNER CORNERS (cols, rows) OF YOUR BOARD
-
-def detect_chessboard(frame, pattern_size=(7, 7)) :
-    grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    found, corners = cv2.findChessboardCorners(grey, pattern_size, flags=cv2.CALIB_CB_FAST_CHECK)
-    if not found :
-        return None
-    h, w = grey.shape
-    return np.median(corners[:,:,0]) / w, np.median(corners[:,:,1]) / h
+        self.draw_centre(centre, frame)
+        return centre
 
 
-#MAIN PART OF CODE (ONLY RUNS WHEN THIS FILE IS EXECUTED DIRECTLY)
+_detector = ChessboardDetector()
 
-if __name__ == "__main__" :
-    vid = cv2.VideoCapture("data/Tello_video.mp4")
-    print(vid.get(cv2.CAP_PROP_FPS))
 
-    while True :
-        ok, frame = vid.read()
-        if not ok :
-            break
+def detect_chessboard(frame):
+    return _detector.detect(frame)
 
-        hit = detect_chessboard(frame)
-        if hit :
-            print(f"Chessboard at x={hit[0]:.3f}, y={hit[1]:.3f}")
 
-        cv2.imshow("First FRame", frame)
-        if cv2.waitKey(20) & 0xFF == ord("q") :
-            break
+def main():
+    video = cv2.VideoCapture("Single_Tello_Test/Tello_video.mp4")
+    detector = ChessboardDetector()
 
-    vid.release()
-    cv2.destroyAllWindows()
+    try:
+        print(video.get(cv2.CAP_PROP_FPS))
+        while True:
+            ok, frame = video.read()
+            if not ok:
+                break
+
+            centre = detector.detect(frame)
+            if centre is not None:
+                print(*centre)
+            cv2.imshow("First Frame", frame)
+            if cv2.waitKey(20) & 0xFF == ord("q"):
+                break
+    finally:
+        video.release()
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
