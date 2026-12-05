@@ -7,6 +7,7 @@ from planner import plan_route
 from chessboard import detect_chessboard
 from diagonal import smooth_route, waypoints_to_turn_commands
 import numpy as np
+import time
 
 # Assumes the drone starts facing +row and never rotates.
 # Drone starts at drone_start facing +y. +x is to its right.
@@ -39,17 +40,25 @@ def fly_route(tello, cmds):
     for c in ["command", "streamon", "takeoff", *cmds]:
         tello.send_command(c)
 
-def detect_loop():
-    cap = cv2.VideoCapture("udp://@0.0.0.0:11111", cv2.CAP_FFMPEG)
+def detect_loop(tello):
+    url = "udp://0.0.0.0:11111?overrun_nonfatal=1&fifo_size=50000000"
+    cap = None
+    for attempt in range(5):
+        tello.send_command("streamon")
+        cap = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
+        if cap.isOpened():
+            break
+        print(f"Video not ready, retrying ({attempt + 1}/5)")
+        cap.release()
+        time.sleep(1)
+    else:
+        print("Could not open Tello video stream on UDP 11111")
+        return
     try:
-        if not cap.isOpened():
-            print("Could not open Tello video stream on UDP 11111")
-            return
         while True:
             ok, img = cap.read()
             if not ok:
                 continue
-
             hit = detect_chessboard(img)
             if hit:
                 print(f"Chessboard at x={hit[0]:.3f}, y={hit[1]:.3f}")
