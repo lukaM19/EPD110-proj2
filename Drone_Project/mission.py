@@ -115,7 +115,7 @@ def main():
     try:
         detect_loop()
     finally:
-        keep.shutdown()
+        keep.shutdown(tello)
         t.join()
         tello.send_command("streamoff")
         tello.send_command("land")
