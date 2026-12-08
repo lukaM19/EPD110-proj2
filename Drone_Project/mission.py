@@ -113,9 +113,9 @@ def main():
     t = threading.Thread(target=keep, daemon=True)
     t.start()
     try:
-        detect_loop()
+        detect_loop(tello)
     finally:
-        keep.shutdown(tello)
+        keep.shutdown()
         t.join()
         tello.send_command("streamoff")
         tello.send_command("land")
